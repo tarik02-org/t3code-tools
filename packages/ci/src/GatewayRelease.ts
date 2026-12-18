@@ -1,5 +1,5 @@
 // The gateway is not on npm: a release is the GitHub release gateway-v<version>, made once
-// changesets has versioned it, and the image that release.yml then builds.
+// changesets has versioned it, and its image, which release.yml builds while it is missing.
 
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -8,6 +8,7 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
 import * as GitHub from "./GitHub.ts";
+import * as Repository from "./Repository.ts";
 
 export const releaseTag = (version: string): string => `gateway-v${version}`;
 
@@ -46,4 +47,16 @@ export const release = Effect.fn("GatewayRelease.release")(function* (options: {
     make_latest: "false",
   });
   return true;
+});
+
+/**
+ * Whether the gateway image `:<version>` is pushed. Release builds it while it is not, so a
+ * release whose image failed gets it on a rerun or the next master commit.
+ */
+export const imagePublished = Effect.fn("GatewayRelease.imagePublished")(function* (
+  version: string,
+) {
+  const github = yield* GitHub.GitHub;
+  const versions = yield* github.packageVersions(Repository.gatewayPackage(github.repository));
+  return versions.some((candidate) => candidate.metadata.container.tags.includes(version));
 });

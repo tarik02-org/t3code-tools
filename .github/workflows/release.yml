@@ -22,9 +22,10 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      packages: read
     outputs:
-      gateway-released: ${{ steps.gateway.outputs.released }}
       gateway-version: ${{ steps.gateway.outputs.version }}
+      gateway-image-published: ${{ steps.gateway-image.outputs.published }}
 
     steps:
       - name: Check out
@@ -72,10 +73,20 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
 
+      # Gated on the image, not on the release this run made, so a release whose image failed
+      # gets it on a rerun or the next master commit.
+      - name: Look for the gateway image
+        id: gateway-image
+        if: steps.changesets.outputs.has-changesets == 'false'
+        run: node packages/ci/src/main.ts gateway image-published --version "$VERSION" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.gateway.outputs.version }}
+
   gateway-image:
     name: Gateway image
     needs: release
-    if: needs.release.outputs.gateway-released == 'true'
+    if: needs.release.outputs.gateway-image-published == 'false'
     uses: ./.github/workflows/gateway-image.yml
     permissions:
       contents: read

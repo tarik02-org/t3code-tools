@@ -5,7 +5,7 @@ import * as Option from "effect/Option";
 
 import * as GatewayRelease from "../src/GatewayRelease.ts";
 import * as GitHub from "../src/GitHub.ts";
-import type { Release, ReleaseFields } from "../src/GitHub.ts";
+import type { PackageVersion, Release, ReleaseFields } from "../src/GitHub.ts";
 
 const unused = () => Effect.die("not used by GatewayRelease.release");
 
@@ -19,10 +19,14 @@ const existing: Release = {
   assets: [],
 };
 
-const fakeGitHub = (releases: ReadonlyArray<Release>, created: Array<[string, ReleaseFields]>) =>
+const fakeGitHub = (
+  releases: ReadonlyArray<Release>,
+  created: Array<[string, ReleaseFields]>,
+  images: ReadonlyArray<PackageVersion> = [],
+) =>
   GitHub.GitHub.of({
     repository: { owner: "acme", name: "tools" },
-    packageVersions: unused,
+    packageVersions: (name) => Effect.succeed(name === "tools/gateway" ? images : []),
     deletePackageVersion: unused,
     releaseByTag: (tag) =>
       Effect.succeed(Option.fromUndefinedOr(releases.find((release) => release.tag_name === tag))),
@@ -72,6 +76,39 @@ describe("GatewayRelease.release", () => {
       );
       assert.isFalse(released);
       assert.deepStrictEqual(created, []);
+    }),
+  );
+});
+
+const image = (tags: ReadonlyArray<string>): PackageVersion => ({
+  id: 1,
+  name: "sha256:1",
+  created_at: DateTime.makeUnsafe("2026-12-08T09:00:00Z"),
+  metadata: { container: { tags } },
+});
+
+describe("GatewayRelease.imagePublished", () => {
+  it.effect("finds the gateway image tagged with the version", () =>
+    Effect.gen(function* () {
+      const published = yield* GatewayRelease.imagePublished("0.8.1").pipe(
+        Effect.provideService(
+          GitHub.GitHub,
+          fakeGitHub([], [], [image(["nightly"]), image(["0.8.1"])]),
+        ),
+      );
+      assert.isTrue(published);
+    }),
+  );
+
+  it.effect("finds none when only other versions are tagged", () =>
+    Effect.gen(function* () {
+      const published = yield* GatewayRelease.imagePublished("0.8.1").pipe(
+        Effect.provideService(
+          GitHub.GitHub,
+          fakeGitHub([], [], [image(["0.8.0"]), image(["nightly-0.8.1"])]),
+        ),
+      );
+      assert.isFalse(published);
     }),
   );
 });

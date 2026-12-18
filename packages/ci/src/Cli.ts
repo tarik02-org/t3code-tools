@@ -187,11 +187,23 @@ const gatewayRelease = Command.make(
   Command.provide(GitHub.GitHubLive),
 );
 
+const gatewayImagePublished = Command.make(
+  "image-published",
+  { version: Flag.String("version").pipe(Flag.withDescription("The gateway's version")) },
+  Effect.fnUntraced(function* ({ version }) {
+    // A step output: `>> "$GITHUB_OUTPUT"`.
+    yield* Console.log(`published=${yield* GatewayRelease.imagePublished(version)}`);
+  }),
+).pipe(
+  Command.withDescription("Print published= (true when the gateway image :<version> is pushed)"),
+  Command.provide(GitHub.GitHubLive),
+);
+
 const gateway = Command.make("gateway").pipe(
   Command.withDescription(
-    "The gateway's releases; GITHUB_REPOSITORY and GH_TOKEN (contents: write) come from the environment",
+    "The gateway's releases; GITHUB_REPOSITORY and GH_TOKEN (contents: write for release, packages: read for image-published) come from the environment",
   ),
-  Command.withSubcommands([gatewayRelease]),
+  Command.withSubcommands([gatewayRelease, gatewayImagePublished]),
 );
 
 const changesetRenovate = Command.make(
