@@ -14,7 +14,8 @@
     "typecheck": "pnpm --filter \"@t3code-gateway/*\" --filter \"!@t3code-gateway/gateway\" run typecheck",
     "lint": "vp lint --report-unused-disable-directives",
     "fmt": "vp fmt",
-    "fmt:check": "vp fmt --check"
+    "fmt:check": "vp fmt --check",
+    "check": "pnpm fmt:check && pnpm lint && pnpm typecheck && pnpm test"
   },
   "devDependencies": {
     "@effect/tsgo": "catalog:",

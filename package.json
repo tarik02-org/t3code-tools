@@ -14,7 +14,8 @@
     "release:version": "changeset version && pnpm format",
     "sync-upstream": "node scripts/sync-upstream.ts",
     "test": "pnpm --filter t3code-cli --filter @tarik02/t3code-client --filter @t3code-tools/ci run test",
-    "typecheck": "tsc --noEmit && pnpm --filter t3code-cli --filter @tarik02/t3code-client --filter @t3code-tools/ci run typecheck"
+    "typecheck": "tsc --noEmit && pnpm --filter t3code-cli --filter @tarik02/t3code-client --filter @t3code-tools/ci run typecheck",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm --dir packages/gateway run check && actionlint"
   },
   "devDependencies": {
     "@changesets/cli": "catalog:",

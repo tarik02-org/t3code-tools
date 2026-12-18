@@ -6,10 +6,12 @@ import * as Path from "effect/Path";
 import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
 
+import * as GatewayRelease from "./GatewayRelease.ts";
 import * as GitHub from "./GitHub.ts";
 import * as Nightly from "./Nightly.ts";
 import * as PrRelease from "./PrRelease.ts";
 import * as Registry from "./Registry.ts";
+import * as RenovateChangeset from "./RenovateChangeset.ts";
 import * as Sea from "./Sea.ts";
 
 const seaBuild = Command.make(
@@ -138,14 +140,98 @@ const nightlyPruneImages = Command.make("prune-images", { keep }, (options) =>
   Command.provide(Layer.mergeAll(GitHub.GitHubLive, Registry.RegistryLive)),
 );
 
+const nightlyImageVersion = Command.make(
+  "image-version",
+  { sha: Flag.String("sha").pipe(Flag.withDescription("The commit the image is built from")) },
+  ({ sha }) => Console.log(Nightly.imageVersion(sha)),
+).pipe(Command.withDescription("Print the gateway's nightly image tag of a commit"));
+
 const nightly = Command.make("nightly").pipe(
   Command.withDescription(
     "Nightlies of master; GITHUB_REPOSITORY and GH_TOKEN (contents: write, packages: write) come from the environment",
   ),
-  Command.withSubcommands([nightlyVersion, nightlyPublish, nightlyPrune, nightlyPruneImages]),
+  Command.withSubcommands([
+    nightlyVersion,
+    nightlyImageVersion,
+    nightlyPublish,
+    nightlyPrune,
+    nightlyPruneImages,
+  ]),
+);
+
+const gatewayRelease = Command.make(
+  "release",
+  {
+    server: Flag.String("server").pipe(
+      Flag.withDescription(
+        "The gateway server package's directory (default: packages/gateway/server)",
+      ),
+      Flag.optional,
+    ),
+    sha: Flag.String("sha").pipe(Flag.withDescription("The commit to release")),
+  },
+  Effect.fnUntraced(function* ({ server, sha }) {
+    const path = yield* Path.Path;
+    const serverDir = Option.isSome(server)
+      ? path.resolve(server.value)
+      : path.resolve(import.meta.dirname, "../../gateway/server");
+    const version = yield* GatewayRelease.serverVersion(serverDir);
+    const released = yield* GatewayRelease.release({ version, sha });
+    // Step outputs: `>> "$GITHUB_OUTPUT"`.
+    yield* Console.log(`version=${version}\nreleased=${released}`);
+  }),
+).pipe(
+  Command.withDescription(
+    "Make the GitHub release gateway-v<version> of the gateway's version unless it exists, and print version= and released= (true when this made it)",
+  ),
+  Command.provide(GitHub.GitHubLive),
+);
+
+const gatewayImagePublished = Command.make(
+  "image-published",
+  { version: Flag.String("version").pipe(Flag.withDescription("The gateway's version")) },
+  Effect.fnUntraced(function* ({ version }) {
+    // A step output: `>> "$GITHUB_OUTPUT"`.
+    yield* Console.log(`published=${yield* GatewayRelease.imagePublished(version)}`);
+  }),
+).pipe(
+  Command.withDescription("Print published= (true when the gateway image :<version> is pushed)"),
+  Command.provide(GitHub.GitHubLive),
+);
+
+const gateway = Command.make("gateway").pipe(
+  Command.withDescription(
+    "The gateway's releases; GITHUB_REPOSITORY and GH_TOKEN (contents: write for release, packages: read for image-published) come from the environment",
+  ),
+  Command.withSubcommands([gatewayRelease, gatewayImagePublished]),
+);
+
+const changesetRenovate = Command.make(
+  "renovate",
+  {
+    directory: Flag.String("directory").pipe(
+      Flag.withDescription("The changesets' directory (default: .changeset)"),
+      Flag.withDefault(".changeset"),
+    ),
+    branch: Flag.String("branch").pipe(Flag.withDescription("The update's branch")),
+    title: Flag.String("title").pipe(Flag.withDescription("The update's pull request title")),
+  },
+  Effect.fnUntraced(function* (options) {
+    const created = yield* RenovateChangeset.write(options);
+    yield* Console.log(`created=${created}`);
+  }),
+).pipe(
+  Command.withDescription(
+    "Write a gateway patch changeset for a Renovate update unless its branch has one, and print created=",
+  ),
+);
+
+const changeset = Command.make("changeset").pipe(
+  Command.withDescription("Changesets the workflows write"),
+  Command.withSubcommands([changesetRenovate]),
 );
 
 export const command = Command.make("ci").pipe(
   Command.withDescription("The tools this repository's GitHub workflows run"),
-  Command.withSubcommands([sea, prRelease, nightly]),
+  Command.withSubcommands([sea, prRelease, nightly, gateway, changeset]),
 );

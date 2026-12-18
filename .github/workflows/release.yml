@@ -1,54 +1,60 @@
-name: release
+name: Release
+
+# Changesets on master: while changesets are pending, keep the "release package" PR open. Once it
+# merges, publish the npm packages with their GitHub releases (cli-release.yml then attaches the
+# t3cli binaries), and release the gateway: gateway-v<version> and its image.
 
 on:
   push:
-    branches:
-      - master
+    branches: [master]
 
-concurrency: ${{ github.workflow }}-${{ github.ref }}
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    name: Version or publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: write
       pull-requests: write
+      packages: read
+    outputs:
+      gateway-version: ${{ steps.gateway.outputs.version }}
+      gateway-image-published: ${{ steps.gateway-image.outputs.published }}
+
     steps:
-      - uses: actions/checkout@v6.0.3
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           filter: tree:0
 
-      - name: checkout contracts submodule
-        run: git submodule update --init --depth=1 upstream-t3code
-
-      - uses: pnpm/action-setup@v6.0.8
-
-      - uses: actions/setup-node@v6.4.0
+      - name: Set up
+        uses: ./.github/actions/setup
         with:
-          node-version-file: .node-version
-          cache: pnpm
-          # changesets/action v2 no longer writes an .npmrc from NPM_TOKEN.
-          registry-url: https://registry.npmjs.org
+          npm-auth: "true"
 
-      - name: install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: build
+      - name: Build
         run: pnpm build
 
-      - name: create github app token
+      # Releases and pushes made with GITHUB_TOKEN start no workflows, and cli-release.yml must start.
+      - name: Create a GitHub App token
         id: app-token
-        uses: actions/create-github-app-token@v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.APP_CLIENT_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
 
-      - name: create release pr or publish package
+      - name: Open the release PR or publish the packages
         id: changesets
-        uses: changesets/action@v2.1.2
+        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           version-script: pnpm release:version
@@ -59,20 +65,32 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-      # The gateway is not published to npm: its release is a tag, which starts the image build.
-      # Pushed with the app token, since tags pushed with GITHUB_TOKEN start no workflows.
-      - name: tag the gateway release
+      # The gateway is not on npm: its release is a GitHub release, and the image below.
+      - name: Release the gateway
+        id: gateway
         if: steps.changesets.outputs.has-changesets == 'false'
+        run: node packages/ci/src/main.ts gateway release --sha "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: |
-          version="$(jq -r '.version' packages/gateway/server/package.json)"
-          tag="gateway-v${version}"
-          if ! git ls-remote --exit-code --tags origin "refs/tags/${tag}" >/dev/null 2>&1; then
-            git tag "${tag}"
-            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/tags/${tag}"
-          fi
-          if ! gh release view "${tag}" >/dev/null 2>&1; then
-            # Not marked latest: that stays the newest t3cli release, which carries its binaries.
-            gh release create "${tag}" --verify-tag --latest=false --title "gateway ${version}" --generate-notes
-          fi
+
+      # Gated on the image, not on the release this run made, so a release whose image failed
+      # gets it on a rerun or the next master commit.
+      - name: Look for the gateway image
+        id: gateway-image
+        if: steps.changesets.outputs.has-changesets == 'false'
+        run: node packages/ci/src/main.ts gateway image-published --version "$VERSION" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.gateway.outputs.version }}
+
+  gateway-image:
+    name: Gateway image
+    needs: release
+    if: needs.release.outputs.gateway-image-published == 'false'
+    uses: ./.github/workflows/gateway-image.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      ref: refs/tags/gateway-v${{ needs.release.outputs.gateway-version }}
+      version: ${{ needs.release.outputs.gateway-version }}

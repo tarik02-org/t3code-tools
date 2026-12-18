@@ -1,0 +1,49 @@
+name: Set up
+description: The upstream submodule, the toolchain from mise.toml and .node-version, and the workspace's dependencies.
+
+inputs:
+  filter:
+    description: Install only these workspace packages and their dependencies (a pnpm `--filter`); all when empty.
+    default: ""
+  npm-auth:
+    description: Write an npm registry login that reads NODE_AUTH_TOKEN, for publishing.
+    default: "false"
+
+runs:
+  using: composite
+
+  steps:
+    # The workspace lists the upstream packages, so a frozen install needs them present. Fetches
+    # must not recurse: upstream's nested submodules pin commits a shallow clone cannot fetch.
+    - name: Check out the upstream submodule
+      shell: bash
+      run: |
+        git config fetch.recurseSubmodules false
+        git submodule update --init --depth=1 upstream-t3code
+
+    - name: Install the toolchain
+      uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+
+    - name: Locate the pnpm store
+      id: pnpm-store
+      shell: bash
+      run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache the pnpm store
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.pnpm-store.outputs.path }}
+        key: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+        restore-keys: pnpm-store-${{ runner.os }}-${{ runner.arch }}-
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile ${FILTER:+--filter "$FILTER"}
+      env:
+        FILTER: ${{ inputs.filter }}
+
+    - name: Log in to npm
+      if: inputs.npm-auth == 'true'
+      shell: bash
+      # Single quotes: npm expands the variable when it reads the file, so the token stays out of it.
+      run: echo '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}' >> "$HOME/.npmrc"

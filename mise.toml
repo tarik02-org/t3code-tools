@@ -1,9 +1,12 @@
 [settings]
-# Node's version is .node-version, which the workflows' setup-node reads too.
+# Node's version is .node-version, which the Containerfile's NODE_VERSION has to match.
 idiomatic_version_file_enable_tools = ["node"]
 
 [tools]
 pnpm = "10.34.7"
+# actionlint shellchecks the workflows' `run:` blocks with the shellcheck it finds on PATH.
+actionlint = "1.7.12"
+shellcheck = "0.12.0"
 
 [env]
 '_'.path = { path = "{{config_root}}/node_modules/.bin" }
