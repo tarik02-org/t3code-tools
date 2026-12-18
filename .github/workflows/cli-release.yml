@@ -14,8 +14,7 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: cli-release-${{ github.event.release.tag_name || inputs.tag }}
@@ -23,6 +22,7 @@ concurrency:
 
 jobs:
   binaries:
+    name: Binaries
     # Nightlies (t3code-cli@<version>-nightly.<time>) are published with their archives.
     if: >-
       startsWith(github.event.release.tag_name || inputs.tag, 't3code-cli@') &&
@@ -38,16 +38,20 @@ jobs:
   upload:
     name: Attach to the release
     needs: binaries
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: Download the archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: t3cli-archives
           path: out
 
-      - run: gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber out/*
+      - name: Upload them to the release
+        run: gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber out/*

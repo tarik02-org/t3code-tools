@@ -2,7 +2,7 @@
   "name": "@t3code-tools/ci",
   "version": "0.0.0",
   "private": true,
-  "description": "The tools this repository's GitHub workflows run: t3cli single executables, PR pre-releases and PR image cleanup",
+  "description": "The tools this repository's GitHub workflows run: t3cli single executables, nightlies, previews, gateway releases and Renovate changesets",
   "license": "MIT",
   "type": "module",
   "scripts": {

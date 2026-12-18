@@ -42,6 +42,11 @@ export interface ReleaseFields {
   readonly name: string;
   readonly body: string;
   readonly prerelease: boolean;
+  /** The commit a release on a tag that does not exist yet makes the tag at. */
+  readonly target_commitish?: string;
+  /** Notes generated from the merged pull requests, after `body`. */
+  readonly generate_release_notes?: boolean;
+  readonly make_latest?: "true" | "false" | "legacy";
 }
 
 /** What a GitHub REST API call fails with: a request that fails or answers other than 2xx, or a body that does not decode. */

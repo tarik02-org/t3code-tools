@@ -116,7 +116,13 @@
       "commitMessageTopic": "bundled t3 code web nightly",
       "ignoreUnstable": false,
       "allowedVersions": "/-nightly\\./"
+    },
+    {
+      "description": "pnpm is also the root packageManager, which Renovate does not update; bump both together by hand",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["pnpm"],
+      "enabled": false
     }
   ],
-  "includePaths": ["packages/gateway/**", ".github/**"]
+  "includePaths": ["packages/gateway/**", ".github/**", "mise.toml"]
 }

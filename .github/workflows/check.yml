@@ -1,20 +1,88 @@
-name: check
+name: Check
 
 on:
   pull_request:
   push:
-    branches:
-      - master
+    branches: [master]
   workflow_dispatch:
 
+permissions: {}
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: check-${{ github.ref }}
+  # Master runs always finish: nightly.yml starts from each one that passes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    # After setup, every check runs even when an earlier one fails, so one run reports them all.
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up
+        id: setup
+        uses: ./.github/actions/setup
+
+      - name: Format
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm format:check
+
+      - name: Lint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm lint -- --format github
+
+      - name: Type-check
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm typecheck
+
+      - name: Test
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm test
+
+      - name: Build
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm build
+
+      - name: Gateway format
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        working-directory: packages/gateway
+        run: pnpm fmt:check
+
+      - name: Gateway lint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        working-directory: packages/gateway
+        run: pnpm lint --format github
+
+      - name: Gateway type-check
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        working-directory: packages/gateway
+        run: pnpm typecheck
+
+      - name: Gateway test
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        working-directory: packages/gateway
+        run: pnpm test
+
+      - name: Gateway build
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        working-directory: packages/gateway
+        run: pnpm build
+
+      - name: Lint the workflows
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: actionlint
+
   nix:
-    name: nix (${{ matrix.system }})
+    name: Nix (${{ matrix.system }})
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     permissions:
       contents: read
     strategy:
@@ -22,23 +90,26 @@ jobs:
       matrix:
         include:
           - system: x86_64-linux
-            runner: ubuntu-latest
+            runner: ubuntu-24.04
           - system: aarch64-linux
             runner: ubuntu-24.04-arm
           - system: aarch64-darwin
             runner: macos-15
+
     steps:
-      - uses: actions/checkout@v6.0.3
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: cachix/install-nix-action@v31
+      - name: Install Nix
+        uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
 
-      - name: configure cache
-        uses: cachix/cachix-action@v17
+      - name: Configure the cache
+        uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
         with:
           name: tarik02-t3code-cli
           skipPush: true
 
-      - name: build
+      - name: Build
         run: |
           nix build --no-link --print-out-paths --print-build-logs .#default \
             > "$RUNNER_TEMP/nix-package-paths"
@@ -46,54 +117,16 @@ jobs:
           nix eval --raw .#default.pnpmDeps.outPath >> "$RUNNER_TEMP/nix-package-paths"
           echo >> "$RUNNER_TEMP/nix-package-paths"
 
-      - name: smoke-test
+      - name: Smoke-test
         run: |
           t3code_cli="$(nix eval --raw .#default.outPath)"
           "$t3code_cli/bin/t3cli" --version
 
       # Only master builds publish. PR jobs never receive this token.
-      - name: publish package closure
+      - name: Publish the package closure
         if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |
           test -n "$CACHIX_AUTH_TOKEN"
           cachix push tarik02-t3code-cli < "$RUNNER_TEMP/nix-package-paths"
-
-  check:
-    name: ${{ matrix.name }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: lint
-            command: pnpm lint -- --format github
-          - name: format
-            command: pnpm format:check
-          - name: typecheck
-            command: pnpm typecheck
-          - name: test
-            command: pnpm test
-    steps:
-      - uses: actions/checkout@v6.0.3
-        with:
-          fetch-depth: 1
-
-      - name: checkout contracts submodule
-        run: git submodule update --init --depth=1 upstream-t3code
-
-      - uses: pnpm/action-setup@v6.0.8
-
-      - uses: actions/setup-node@v6.4.0
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-
-      - name: install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: run ${{ matrix.name }}
-        run: ${{ matrix.command }}

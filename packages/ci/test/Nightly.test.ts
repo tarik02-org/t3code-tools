@@ -122,3 +122,12 @@ describe("pruneImages", () => {
     }),
   );
 });
+
+describe("Nightly.imageVersion", () => {
+  it("tags a commit's nightly image with its 12-character short hash", () => {
+    assert.strictEqual(
+      Nightly.imageVersion("9fee7d719ee68d7f3378a1bb1bd2b6572fbaff14"),
+      "nightly-9fee7d719ee6",
+    );
+  });
+});

@@ -4,3 +4,6 @@
 - name: changeset
   color: "fbca04"
   description: Dependency update that ships in the image; gets a changeset automatically.
+- name: preview
+  color: "5319e7"
+  description: "Builds a preview of the pull request: t3cli pre-release pr-<number> and gateway image :pr-<number>."

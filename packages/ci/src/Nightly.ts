@@ -48,6 +48,9 @@ export const nightlyVersion = (version: string, now: DateTime.Utc) =>
 
 export const releaseTag = (version: string): string => `t3code-cli@${version}`;
 
+/** The gateway's nightly image tag of a commit, `nightly-<12-character hash>`, which `:nightly` follows. */
+export const imageVersion = (sha: string): string => `nightly-${sha.slice(0, 12)}`;
+
 const nightlyTag = /^t3code-cli@[^@]+-nightly\./;
 
 /** The nightly releases but the `keep` newest. */

@@ -3,10 +3,12 @@
 ## setup
 
 ```sh
+mise install
 pnpm install
 ```
 
-Requires Node.js 26 (`.node-version`) and pnpm 10.
+`mise install` installs Node.js 26 (`.node-version`), pnpm 10, and actionlint and shellcheck for
+the workflow checks, at the versions CI uses (`mise.toml`).
 
 ## layout
 
@@ -33,14 +35,12 @@ it and the upstream-synced catalog entries in step with T3 Code.
 Run the checks before opening a pull request:
 
 ```sh
-pnpm format:check
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm build
+pnpm check
 ```
 
-Use `pnpm format` and `pnpm lint:fix` for mechanical fixes.
+It runs what CI's `Check` job does but the builds: format, lint, typecheck and test, for the
+repository and the gateway, and `actionlint` on the workflows. Use `pnpm format` and
+`pnpm lint:fix` for mechanical fixes.
 
 ## upstream
 
@@ -55,14 +55,22 @@ from that directory:
 
 ```sh
 cd packages/gateway
-pnpm fmt:check
-pnpm typecheck
-pnpm lint
+pnpm check
 pnpm build
 ```
 
 Gateway changes take a changeset for `@t3code-gateway/server` (its packages version together). A
-release tags `gateway-v<version>`, which builds and publishes the container image.
+release makes the GitHub release `gateway-v<version>` and publishes its container image.
+
+## ci
+
+- `Check`: every pull request and master commit. Master commits that pass it get nightlies
+  (`Nightly`): npm snapshots, a t3cli pre-release and the gateway image `:nightly`.
+- `Preview`: label a pull request `preview` for a t3cli pre-release `pr-<number>` and the gateway
+  image `:pr-<number>`. Closing the pull request or removing the label deletes them.
+- `Release`: changesets' release pull request, then npm, t3cli binaries and the gateway release.
+- Steps past a line or two of shell are `packages/ci` commands (`node packages/ci/src/main.ts`).
+  Workflows start with `permissions: {}`, grant each job its own, and pin actions by SHA.
 
 ## testing
 
