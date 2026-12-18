@@ -64,7 +64,7 @@ const addCommand = Command.make(
       if (resolvedFormat === "json") {
         yield* output.printJson(result);
       } else {
-        yield* output.printInfo(formatProjectAddedHuman(result.project));
+        yield* output.printInfo(formatProjectAddedHuman(result));
       }
     }),
 ).pipe(Command.withDescription("add project"));

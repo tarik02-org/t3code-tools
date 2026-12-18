@@ -251,7 +251,10 @@ export type T3ProjectApplicationService = {
   readonly addProject: (input: {
     readonly path: string;
     readonly title?: string;
-  }) => Effect.Effect<{ readonly project: Project }, ApplicationError>;
+  }) => Effect.Effect<
+    { readonly project: OrchestrationProjectShell; readonly created: boolean },
+    ApplicationError
+  >;
   readonly resolveProject: (
     projectRef: string,
   ) => Effect.Effect<OrchestrationProjectShell, ApplicationError>;

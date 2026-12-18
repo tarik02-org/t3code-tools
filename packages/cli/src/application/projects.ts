@@ -46,8 +46,16 @@ export const makeProjectApplication = Effect.fn("makeProjectApplication")(functi
       Effect.provideService(Path.Path, path),
       Effect.provideService(SecureRandom.SecureRandom, crypto),
     );
+    // The server refuses a second project for a folder, and only with a generic message.
+    const snapshot = yield* orchestration.getShellSnapshot();
+    const existing = snapshot.projects.find(
+      (project) => project.workspaceRoot === mutation.workspaceRoot,
+    );
+    if (existing !== undefined) {
+      return { project: existing, created: false };
+    }
     const project = yield* orchestration.mutateProject(mutation);
-    return { project };
+    return { project, created: true };
   });
   const deleteProject: T3ProjectApplicationService["deleteProject"] = Effect.fn(
     "T3ApplicationLive.deleteProject",

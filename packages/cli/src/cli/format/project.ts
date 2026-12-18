@@ -16,8 +16,12 @@ export function formatProjectsHuman(projects: ReadonlyArray<OrchestrationProject
   )}\n`;
 }
 
-export function formatProjectAddedHuman(project: OrchestrationProjectShell) {
-  return `project added\n${formatRecord([
+export function formatProjectAddedHuman(input: {
+  readonly project: OrchestrationProjectShell;
+  readonly created: boolean;
+}) {
+  const { project } = input;
+  return `${input.created ? "project added" : "project already added"}\n${formatRecord([
     { field: "title", value: project.title },
     { field: "id", value: project.id },
     { field: "path", value: project.workspaceRoot },
