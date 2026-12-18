@@ -69,7 +69,6 @@ catalog:
   marked: ^18.4.2
   marked-terminal: ^8.0.2
   qrcode.react: ^4.2.0
-  radix-ui: ^1.9.0
   react: 19.3.1
   react-dom: 19.3.1
   string-width: ^9.0.0
@@ -78,6 +77,9 @@ catalog:
   undici: ^8.14.1
   wrap-ansi: ^11.0.0
   zustand: ^5.1.0
+  culori: ^4.0.2
+  jszip: 3.10.1
+  "@types/culori": ^4.0.1
 
 onlyBuiltDependencies:
   - "@ast-grep/cli"

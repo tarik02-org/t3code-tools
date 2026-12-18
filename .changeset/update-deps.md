@@ -3,4 +3,4 @@
 "@t3code-gateway/server": patch
 ---
 
-update dependencies
+update to the latest T3 Code main and dependencies, so t3cli and the gateway work against current servers
