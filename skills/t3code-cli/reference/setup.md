@@ -6,7 +6,7 @@
 t3cli auth local                     # T3 Code on this machine
 t3cli auth pair --url <pairing-url>  # remote server; the URL comes from the server UI
 t3cli auth status --format json
-t3cli project add --path .           # when the project is not registered yet
+t3cli project add --path .           # safe to rerun: returns the existing project
 ```
 
 Setup is done when `auth status` reports the expected `url` and `local`, and `model list` shows a
