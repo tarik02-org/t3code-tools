@@ -23,6 +23,8 @@ jobs:
       contents: write
       pull-requests: write
       packages: read
+      # npm trusted publishing: pnpm publishes with this workflow's OIDC token, with provenance.
+      id-token: write
     outputs:
       gateway-version: ${{ steps.gateway.outputs.version }}
       gateway-image-published: ${{ steps.gateway-image.outputs.published }}
@@ -36,8 +38,6 @@ jobs:
 
       - name: Set up
         uses: ./.github/actions/setup
-        with:
-          npm-auth: "true"
 
       - name: Build
         run: pnpm build
@@ -62,8 +62,6 @@ jobs:
           commit-message: release package
           pr-title: release package
           create-github-releases: true
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       # The gateway is not on npm: its release is a GitHub release, and the image below.
       - name: Release the gateway

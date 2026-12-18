@@ -7,7 +7,7 @@
   libsecret,
   makeWrapper,
   nodejs_24,
-  pnpm_10,
+  pnpm_12,
   pnpmConfigHook,
   runCommand,
   src,
@@ -18,7 +18,7 @@
 
 let
   nodejs = nodejs_24;
-  pnpm = pnpm_10;
+  pnpm = pnpm_12;
   version = (builtins.fromJSON (builtins.readFile "${src}/packages/cli/package.json")).version;
   sourceWithUpstream = runCommand "t3code-cli-${version}-source" { } ''
     cp --recursive --no-preserve=mode ${src} $out
@@ -39,7 +39,7 @@ stdenv.mkDerivation (finalAttrs: {
     inherit (finalAttrs) pname version src;
     inherit pnpm;
     fetcherVersion = 4;
-    hash = "sha256-bRQ3QsS4glMHvgoZ9ey+RU01ichvIbq/HfhlpSBqxN4=";
+    hash = "sha256-rzdxoMX4b2EF5mnKz6okklBU/AxvRc772KzIb9Cn+UY=";
   };
 
   nativeBuildInputs = [

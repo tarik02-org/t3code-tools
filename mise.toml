@@ -3,7 +3,7 @@
 idiomatic_version_file_enable_tools = ["node"]
 
 [tools]
-pnpm = "10.34.7"
+pnpm = "12.29.0"
 # actionlint shellchecks the workflows' `run:` blocks with the shellcheck it finds on PATH.
 actionlint = "1.7.12"
 shellcheck = "0.12.0"

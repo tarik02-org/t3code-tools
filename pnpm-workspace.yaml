@@ -81,8 +81,20 @@ catalog:
   jszip: 3.10.1
   "@types/culori": ^4.0.1
 
-onlyBuiltDependencies:
-  - "@ast-grep/cli"
+allowBuilds:
+  "@ast-grep/cli": true
+  # Ships prebuilds; its install script only probes the host architecture (as upstream).
+  koffi: false
+
+# pnpm 12 links the agent skills that dependencies ship into .claude/skills once approved; this
+# repository curates its own.
+permissions:
+  "@tanstack/react-router":
+    skills: false
+  "@tanstack/react-start":
+    skills: false
+  "@tanstack/router-plugin":
+    skills: false
 
 overrides:
   # One Effect across the CLI, the gateway and upstream, whatever their own ranges allow.
