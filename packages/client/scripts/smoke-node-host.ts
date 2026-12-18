@@ -19,8 +19,8 @@ import * as NodeHost from "../src/node/index.ts";
 import { EnvironmentRegistry } from "../src/connection.ts";
 import { request, subscribe } from "../src/rpc.ts";
 import { followStreamInEnvironment } from "../src/state/runtime.ts";
-import { makeEnvironmentShellState } from "../src/state/shell.ts";
-import { makeEnvironmentThreadState } from "../src/state/threads.ts";
+import { EnvironmentShells } from "../src/state/shell.ts";
+import { EnvironmentThreads } from "../src/state/threads.ts";
 
 const smoke = Effect.gen(function* () {
   const startedAt = yield* Clock.currentTimeMillis;
@@ -62,7 +62,9 @@ const smoke = Effect.gen(function* () {
   // (b) the shell, as the app's shell state holds it once live.
   const shell = yield* followStreamInEnvironment(
     environmentId,
-    Stream.unwrap(makeEnvironmentShellState().pipe(Effect.map(SubscriptionRef.changes))),
+    Stream.unwrap(
+      EnvironmentShells.makeEnvironmentShellState().pipe(Effect.map(SubscriptionRef.changes)),
+    ),
   ).pipe(
     Stream.filter((state) => state.status === "live"),
     Stream.runHead,
@@ -83,7 +85,11 @@ const smoke = Effect.gen(function* () {
   }
   const threadState = yield* followStreamInEnvironment(
     environmentId,
-    Stream.unwrap(makeEnvironmentThreadState(thread.id).pipe(Effect.map(SubscriptionRef.changes))),
+    Stream.unwrap(
+      EnvironmentThreads.makeEnvironmentThreadState(thread.id).pipe(
+        Effect.map(SubscriptionRef.changes),
+      ),
+    ),
   ).pipe(
     Stream.filter((state) => state.status === "live" || state.status === "deleted"),
     Stream.runHead,

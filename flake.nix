@@ -12,7 +12,7 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     upstream-t3code = {
-      url = "github:pingdotgg/t3code/161d82cbfc252c30b06aafdc8867378352d67f2a";
+      url = "github:pingdotgg/t3code/9fee7d719ee68d7f3378a1bb1bd2b6572fbaff14";
       flake = false;
     };
   };

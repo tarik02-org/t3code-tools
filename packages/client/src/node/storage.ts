@@ -14,6 +14,7 @@ import {
   ConnectionPersistenceError,
   EMPTY_CONNECTION_CATALOG_DOCUMENT,
   forgetRemovedConnectionsInCatalog,
+  lastConnectedRoutesFromCatalog,
   Persistence,
   putRemoteDpopTokenInCatalog,
   registerConnectionInCatalog,
@@ -22,6 +23,7 @@ import {
   replaceCatalogValue,
   setConnectionEnabledInCatalog,
   setConnectionPinnedInCatalog,
+  setLastConnectedRouteInCatalog,
   setRoutesInCatalog,
 } from "@t3tools/client-runtime/platform";
 import type {
@@ -88,6 +90,10 @@ export const layerConnectionStores = Layer.effectContext(
         Effect.map((document) => document.pinnedEnvironmentIds),
         Effect.mapError(persistenceError("list-pinned-targets")),
       ),
+      listLastConnectedRoutes: catalog.read.pipe(
+        Effect.map(lastConnectedRoutesFromCatalog),
+        Effect.mapError(persistenceError("list-targets")),
+      ),
     });
 
     const registrationStore = Persistence.ConnectionRegistrationStore.of({
@@ -114,6 +120,10 @@ export const layerConnectionStores = Layer.effectContext(
         catalog
           .update((document) => setConnectionPinnedInCatalog(document, environmentId, pinned))
           .pipe(Effect.mapError(persistenceError("set-connection-pinned"))),
+      setLastConnectedRoute: (environmentId, routeId) =>
+        catalog
+          .update((document) => setLastConnectedRouteInCatalog(document, environmentId, routeId))
+          .pipe(Effect.mapError(persistenceError("set-connection-routes"))),
     });
 
     const profileStore = ProfileStore.make({
