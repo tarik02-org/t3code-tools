@@ -7,7 +7,7 @@ mise install
 pnpm install
 ```
 
-`mise install` installs Node.js 26 (`.node-version`), pnpm 10, and actionlint and shellcheck for
+`mise install` installs Node.js 26 (`.node-version`), pnpm 12, and actionlint and shellcheck for
 the workflow checks, at the versions CI uses (`mise.toml`).
 
 ## layout

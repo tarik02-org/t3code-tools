@@ -5,9 +5,6 @@ inputs:
   filter:
     description: Install only these workspace packages and their dependencies (a pnpm `--filter`); all when empty.
     default: ""
-  npm-auth:
-    description: Write an npm registry login that reads NODE_AUTH_TOKEN, for publishing.
-    default: "false"
 
 runs:
   using: composite
@@ -41,9 +38,3 @@ runs:
       run: pnpm install --frozen-lockfile ${FILTER:+--filter "$FILTER"}
       env:
         FILTER: ${{ inputs.filter }}
-
-    - name: Log in to npm
-      if: inputs.npm-auth == 'true'
-      shell: bash
-      # Single quotes: npm expands the variable when it reads the file, so the token stays out of it.
-      run: echo '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}' >> "$HOME/.npmrc"

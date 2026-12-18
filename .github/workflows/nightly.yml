@@ -34,6 +34,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      # npm trusted publishing: pnpm publishes with this workflow's OIDC token, with provenance.
+      id-token: write
     outputs:
       version: ${{ steps.version.outputs.version }}
 
@@ -48,8 +50,6 @@ jobs:
 
       - name: Set up
         uses: ./.github/actions/setup
-        with:
-          npm-auth: "true"
 
       # With no pending changesets this changes nothing and the publish below finds nothing new.
       - name: Version the snapshots
@@ -64,8 +64,6 @@ jobs:
 
       - name: Publish
         run: pnpm changeset publish --tag nightly --no-git-tag
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   binaries:
     name: Binaries
