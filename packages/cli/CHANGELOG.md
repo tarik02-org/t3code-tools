@@ -1,5 +1,12 @@
 # t3code-cli
 
+## 0.20.1
+
+### Patch Changes
+
+- 494fa5e: Set up T3 Code's translations in English when the client loads, so connecting to an environment no longer fails with "gt-i18n Error: Cannot read I18nConfig before it has been initialized".
+- 494fa5e: update to the latest T3 Code main, so t3cli and the gateway work against current servers
+
 ## 0.20.0
 
 ### Minor Changes

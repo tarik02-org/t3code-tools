@@ -1,5 +1,11 @@
 # @t3code-gateway/web
 
+## 0.9.1
+
+### Patch Changes
+
+- @t3code-gateway/contracts@0.9.1
+
 ## 0.9.0
 
 ### Minor Changes
