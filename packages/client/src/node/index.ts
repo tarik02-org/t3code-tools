@@ -1,4 +1,6 @@
 // The host glue that runs T3 Code's client runtime (`@t3tools/client-runtime`) in Node.
+import "../i18n.ts";
+
 export * from "./bearer.ts";
 export * as NodeHostDpop from "./dpop.ts";
 export * from "./layer.ts";

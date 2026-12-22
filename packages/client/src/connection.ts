@@ -4,4 +4,6 @@
 // oxlint-disable-next-line unicorn/require-module-specifiers
 import type {} from "@t3tools/shared/markdownMath";
 
+import "./i18n.ts";
+
 export * from "@t3tools/client-runtime/connection";
