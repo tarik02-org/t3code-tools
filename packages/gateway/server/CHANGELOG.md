@@ -1,5 +1,16 @@
 # @t3code-gateway/server
 
+## 0.9.1
+
+### Patch Changes
+
+- 494fa5e: Set up T3 Code's translations in English when the client loads, so connecting to an environment no longer fails with "gt-i18n Error: Cannot read I18nConfig before it has been initialized".
+- 494fa5e: update to the latest T3 Code main, so t3cli and the gateway work against current servers
+- Updated dependencies [494fa5e]
+- Updated dependencies [494fa5e]
+  - @tarik02/t3code-client@0.1.1
+  - @t3code-gateway/contracts@0.9.1
+
 ## 0.9.0
 
 ### Minor Changes
