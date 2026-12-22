@@ -241,6 +241,19 @@ export const layerMemoryEnvironmentCache = Layer.sync(Persistence.EnvironmentCac
       Effect.sync(() => {
         entriesOf(threads, environmentId).set(snapshot.projection.thread.id, snapshot);
       }),
+    saveThreadIfNewer: (environmentId, snapshot, wanted) =>
+      Effect.sync(() => {
+        if (!wanted()) {
+          return false;
+        }
+        const entries = entriesOf(threads, environmentId);
+        const stored = entries.get(snapshot.projection.thread.id);
+        if (stored !== undefined && stored.snapshotSequence >= snapshot.snapshotSequence) {
+          return false;
+        }
+        entries.set(snapshot.projection.thread.id, snapshot);
+        return true;
+      }),
     removeThread: (environmentId, threadId) =>
       Effect.sync(() => {
         threads.get(environmentId)?.delete(threadId);

@@ -173,6 +173,7 @@
     "@t3tools/contracts": "workspace:*",
     "@t3tools/shared": "link:../../upstream-t3code/packages/shared",
     "@types/node": "catalog:",
+    "gt-i18n": "12.0.0-samsara.21",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
   },

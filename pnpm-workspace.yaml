@@ -85,6 +85,8 @@ allowBuilds:
   "@ast-grep/cli": true
   # Ships prebuilds; its install script only probes the host architecture (as upstream).
   koffi: false
+  # Its postinstall only warns about dependents' version ranges (as upstream).
+  protobufjs: false
 
 # pnpm 12 links the agent skills that dependencies ship into .claude/skills once approved; this
 # repository curates its own.
